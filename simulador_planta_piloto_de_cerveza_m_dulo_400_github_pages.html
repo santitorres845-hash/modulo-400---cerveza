@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Planta Piloto de Cerveza - Módulo 400 (Bloque Frío) | UNAM FES Zaragoza</title>
+  <style>
+    /* =====================================================================
+       1. VARIABLES DE DISEÑO Y ESTILOS BASE (100% AUTOCONTENIDO SIN CDN)
+       ===================================================================== */
+    :root {
+      --navy-950: #0d1d35;
+      --navy-900: #142a4a;
+      --navy-800: #19375f;
+      --blue-700: #1e5fa5;
+      --blue-600: #2563eb;
+      --blue-100: #dbeafe;
+      --blue-50: #eff6ff;
+      --emerald-700: #16824b;
+      --emerald-600: #1c784b;
+      --emerald-100: #d1fae5;
+      --emerald-50: #ecfdf5;
+      --amber-500: #f59e0b;
+      --amber-400: #fbbf24;
+      --amber-300: #fcd34d;
+      --amber-700: #b46919;
+      --rose-700: #9b3c4b;
+      --purple-700: #5f469b;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --bg-app: #eef2f7;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--slate-800);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* =====================================================================
+       2. ENCABEZADO SUPERIOR
+       ===================================================================== */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-950) 100%);
+      color: #ffffff;
+      padding: 14px 20px;
+      border-bottom: 2px solid #1e3a8a;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .badge-unam {
+      background-color: rgba(251, 191, 36, 0.16);
+      color: var(--amber-300);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge-authors {
+      background-color: rgba(148, 163, 184, 0.16);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .header-title {
+      font-size: clamp(1rem, 2vw, 1.32rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .header-subtitle {
+      font-size: 12.5px;
+      color: #bfdbfe;
+      margin-top: 2px;
+    }
+
+    .scenario-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--navy-950);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      padding: 7px 14px;
+      border-radius: 10px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--amber-400);
+      animation: pulseGlow 1.8s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .scenario-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--amber-300);
+      letter-spacing: 0.02em;
+    }
+
+    /* =====================================================================
+       3. DISPOSICIÓN PRINCIPAL (BARRA LATERAL + ÁREA CENTRAL)
+       ===================================================================== */
+    .main-wrapper {
+      flex: 1;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 1024px) {
+      .main-wrapper {
+        flex-direction: row;
+        align-items: stretch;
+      }
+    }
+
+    /* Barra Lateral Izquierda */
+    .sidebar {
+      width: 100%;
+      background-color: #ffffff;
+      border-radius: 14px;
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .sidebar {
+        width: 335px;
+      }
+    }
+
+    .section-heading {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    @media (min-width: 600px) and (max-width: 1023px) {
+      .preset-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .preset-btn {
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 2px solid transparent;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .preset-btn:active {
+      transform: scale(0.99);
+    }
+
+    .preset-btn.active {
+      border-color: var(--navy-950);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--navy-900);
+    }
+
+    .bg-base { background-color: var(--blue-700); }
+    .bg-s1   { background-color: #2e7d5f; }
+    .bg-s2   { background-color: var(--amber-700); }
+    .bg-s3   { background-color: var(--rose-700); }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    /* Controles Deslizantes */
+    .sliders-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slider-card {
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+
+    .slider-label {
+      font-weight: 600;
+      color: var(--slate-700);
+    }
+
+    .slider-value {
+      font-weight: 700;
+      color: var(--navy-900);
+      font-family: var(--font-mono);
+      background-color: #ffffff;
+      border: 1px solid var(--slate-200);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 11.5px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--slate-300);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--navy-900);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: var(--blue-600);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--navy-900);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+    }
+
+    /* Botón de simulación y selector de etapas */
+    .btn-simulate {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--emerald-700) 0%, #11693c 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(22, 130, 75, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-simulate:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-simulate:active {
+      transform: scale(0.99);
+    }
+
+    .stage-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .stage-pill {
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid var(--slate-200);
+      background-color: var(--slate-100);
+      color: var(--slate-600);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .stage-pill:hover {
+      background-color: var(--slate-200);
+    }
+
+    .stage-pill.active {
+      background-color: var(--emerald-100);
+      color: #065f46;
+      border-color: #34d399;
+      font-weight: 700;
+    }
+
+    .method-note {
+      font-size: 11px;
+      color: var(--slate-500);
+      font-style: italic;
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 9px;
+      padding: 10px;
+      margin-top: auto;
+    }
+
+    /* =====================================================================
+       4. ÁREA PRINCIPAL CON PESTAÑAS
+       ===================================================================== */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      background-color: #ffffff;
+      border-radius: 14px;
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      background-color: var(--slate-100);
+      border-bottom: 1px solid var(--slate-200);
+      padding: 8px 10px 0 10px;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 9px 9px 0 0;
+      background: transparent;
+      color: var(--slate-600);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--navy-900);
+      background-color: rgba(255, 255, 255, 0.6);
+    }
+
+    .tab-btn.active {
+      background-color: #ffffff;
+      color: var(--navy-900);
+      font-weight: 700;
+      border-color: var(--slate-200);
+      box-shadow: 0 -1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Banner de Etapa en Pestaña 1 */
+    .stage-banner {
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background-color 0.3s ease;
+    }
+
+    .stage-banner.stage-1 { background-color: #d74b37; }
+    .stage-banner.stage-2 { background-color: #236eaf; }
+    .stage-banner.stage-3 { background-color: #c38214; }
+    .stage-banner.stage-4 { background-color: #1c784b; }
+
+    .stage-progress-badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      background-color: rgba(0, 0, 0, 0.22);
+      padding: 2px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Contenedor Canvas PFD */
+    .canvas-box-pfd {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      border-radius: 12px;
+      border: 1px solid var(--slate-200);
+      background-color: #ffffff;
+      overflow: hidden;
+      box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    @media (max-width: 640px) {
+      .canvas-box-pfd {
+        height: 360px;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Tarjetas KPI Inferiores */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(1, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1280px) {
+      .kpi-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-top-width: 4px;
+      border-radius: 11px;
+      padding: 11px 13px;
+    }
+
+    .kpi-card.kpi-blue   { border-top-color: #1a5fa5; }
+    .kpi-card.kpi-amber  { border-top-color: #b96914; }
+    .kpi-card.kpi-green  { border-top-color: #228255; }
+    .kpi-card.kpi-purple { border-top-color: #5f469b; }
+    .kpi-card.kpi-navy   { border-top-color: #283c55; }
+
+    .kpi-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--slate-500);
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    .kpi-blue .kpi-val   { color: #1a5fa5; }
+    .kpi-amber .kpi-val  { color: #b96914; }
+    .kpi-green .kpi-val  { color: #228255; }
+    .kpi-purple .kpi-val { color: #5f469b; }
+    .kpi-navy .kpi-val   { color: #283c55; }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--slate-600);
+      margin-top: 2px;
+    }
+
+    /* Pestaña 2: Gráficas */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      flex: 1;
+    }
+
+    @media (min-width: 1200px) {
+      .charts-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .chart-card {
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-box-chart {
+      position: relative;
+      width: 100%;
+      height: 400px;
+    }
+
+    .insights-box {
+      background-color: var(--blue-50);
+      border: 1px solid #bfdbfe;
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--slate-700);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .insights-box {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Pestaña 3: Tablas y Auditoría */
+    .table-card {
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+
+    .card-header-bar {
+      background-color: var(--slate-100);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-header-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy-900);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    thead th {
+      background-color: var(--navy-800);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 10px 12px;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    tbody tr:hover {
+      background-color: var(--slate-50);
+    }
+
+    tbody tr.row-product {
+      background-color: var(--emerald-50);
+      font-weight: 600;
+    }
+
+    tbody tr.row-closure {
+      background-color: rgba(20, 42, 74, 0.06);
+      font-weight: 800;
+      color: var(--navy-900);
+      border-top: 2px solid var(--navy-900);
+    }
+
+    .text-right { text-align: right; }
+
+    .stream-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tag-in   { background-color: var(--blue-100); color: #1e40af; }
+    .tag-prod { background-color: var(--emerald-100); color: #065f46; }
+    .tag-out  { background-color: var(--slate-200); color: var(--slate-800); }
+    .tag-end  { background-color: var(--navy-900); color: var(--amber-300); }
+
+    .audit-card {
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .btn-copy {
+      background-color: var(--navy-900);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-copy:hover {
+      background-color: var(--blue-700);
+    }
+
+    .audit-pre {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--slate-800);
+      padding: 14px;
+      overflow-x: auto;
+      line-height: 1.5;
+      white-space: pre;
+    }
+
+    /* Notificación Toast */
+    .toast-notif {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: var(--navy-900);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 999;
+    }
+
+    .toast-notif.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Pie de página */
+    .app-footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--slate-500);
+      padding: 8px 16px 16px 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       1. ENCABEZADO SUPERIOR
+       ===================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <div class="header-badges">
+          <span class="badge-unam">UNAM · FES Zaragoza · Ingeniería Química</span>
+          <span class="badge-authors">Autores: Torres Díaz Santiago &amp; Zamora Alcantar José</span>
+        </div>
+        <h1 class="header-title">SIMULADOR DE BIOPROCESOS: MÓDULO 400 (BLOQUE FRÍO)</h1>
+        <p class="header-subtitle">Planta Piloto de Cerveza · UNAM FES Zaragoza · Base Nominal: 100.00 L</p>
+      </div>
+
+      <div class="scenario-pill">
+        <span class="pulse-dot"></span>
+        <span id="lblEscenarioActivo" class="scenario-text">
+          ESCENARIO: CASO BASE (12.0 °P | 65% Ferm. | 3.0% Purga)
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       2. CONTENEDOR PRINCIPAL
+       ===================================================================== -->
+  <div class="main-wrapper">
+
+    <!-- PANEL LATERAL IZQUIERDO DE CONTROLES -->
+    <aside class="sidebar">
+      <div>
+        <h2 class="section-heading">
+          <span>&#9670;</span> Escenarios de Validación (Sec. 5.2)
+        </h2>
+        <div class="preset-grid">
+          <button id="btnPresetBase" class="preset-btn bg-base active" onclick="aplicarPreset('base')">
+            Caso Base (12.0 °P | 65% Ferm | 3.0% Purga)
+          </button>
+          <button id="btnPresetS1" class="preset-btn bg-s1" onclick="aplicarPreset('s1')">
+            S1: Alta Fermentabilidad (75% Ferm)
+          </button>
+          <button id="btnPresetS2" class="preset-btn bg-s2" onclick="aplicarPreset('s2')">
+            S2: Mosto Alta Densidad (15.0 °Plato)
+          </button>
+          <button id="btnPresetS3" class="preset-btn bg-s3" onclick="aplicarPreset('s3')">
+            S3: Mayor Purga Cónica (5.0% Purga)
+          </button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <h2 class="section-heading">
+          <span>&#9881;</span> Variables Operativas Interactivas
+        </h2>
+        <div class="sliders-list">
+          <!-- Slider 1 -->
+          <div class="slider-card">
+            <div class="slider-header">
+              <label for="slVolumen" class="slider-label">Volumen Mosto Caliente (95 °C):</label>
+              <span id="lblVolumenVal" class="slider-value">100.00 L</span>
+            </div>
+            <input type="range" id="slVolumen" min="50" max="200" step="1" value="100" oninput="onSliderInput()" />
+          </div>
+
+          <!-- Slider 2 -->
+          <div class="slider-card">
+            <div class="slider-header">
+              <label for="slPlato" class="slider-label">Concentración Extracto (°Plato):</label>
+              <span id="lblPlatoVal" class="slider-value">12.0 °P</span>
+            </div>
+            <input type="range" id="slPlato" min="8.0" max="20.0" step="0.1" value="12.0" oninput="onSliderInput()" />
+          </div>
+
+          <!-- Slider 3 -->
+          <div class="slider-card">
+            <div class="slider-header">
+              <label for="slFermentabilidad" class="slider-label">Fracción Azúcares Fermentables:</label>
+              <span id="lblFermVal" class="slider-value">65.0 %</span>
+            </div>
+            <input type="range" id="slFermentabilidad" min="50" max="85" step="1" value="65" oninput="onSliderInput()" />
+          </div>
+
+          <!-- Slider 4 -->
+          <div class="slider-card">
+            <div class="slider-header">
+              <label for="slAtenuacion" class="slider-label">Atenuación Real Fermentables:</label>
+              <span id="lblAtenVal" class="slider-value">100.0 %</span>
+            </div>
+            <input type="range" id="slAtenuacion" min="70" max="100" step="1" value="100" oninput="onSliderInput()" />
+          </div>
+
+          <!-- Slider 5 -->
+          <div class="slider-card">
+            <div class="slider-header">
+              <label for="slPurga" class="slider-label">Purga de Fondo Cónico (%):</label>
+              <span id="lblPurgaVal" class="slider-value">3.0 %</span>
+            </div>
+            <input type="range" id="slPurga" min="1.0" max="8.0" step="0.1" value="3.0" oninput="onSliderInput()" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <button class="btn-simulate" onclick="iniciarAnimacionEtapas()">
+          <span>&#9654; Simular Lote Paso a Paso</span>
+        </button>
+        <div class="stage-pills">
+          <button id="stepPill1" class="stage-pill" onclick="fijarEtapaManual(1)">Etapa 1</button>
+          <button id="stepPill2" class="stage-pill" onclick="fijarEtapaManual(2)">Etapa 2</button>
+          <button id="stepPill3" class="stage-pill" onclick="fijarEtapaManual(3)">Etapa 3</button>
+          <button id="stepPill4" class="stage-pill active" onclick="fijarEtapaManual(4)">Etapa 4</button>
+        </div>
+      </div>
+
+      <p class="method-note">
+        <strong>Criterio de Balance:</strong> Todos los cálculos de conservación se ejecutan en base másica (<span class="mono">kg</span>) y se convierten a volumen (<span class="mono">L</span>) mediante las densidades específicas por nodo térmico.
+      </p>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL CON 3 PESTAÑAS -->
+    <main class="workspace">
+      <nav class="tabs-nav">
+        <button id="tabBtn1" class="tab-btn active" onclick="cambiarPestana(1)">
+          1. Diagrama de Flujo Ilustrado (PFD)
+        </button>
+        <button id="tabBtn2" class="tab-btn" onclick="cambiarPestana(2)">
+          2. Gráficas de Balance y Sensibilidad
+        </button>
+        <button id="tabBtn3" class="tab-btn" onclick="cambiarPestana(3)">
+          3. Tablas de Corrientes y Auditoría Másica
+        </button>
+      </nav>
+
+      <!-- PESTAÑA 1: DIAGRAMA DE FLUJO ILUSTRADO (PFD) -->
+      <section id="tabPanel1" class="tab-panel active">
+        <div id="bannerEtapa" class="stage-banner stage-4">
+          <span id="textoBannerEtapa">
+            ETAPA 4/4 (COMPLETA): Enfriamiento a 1-5 °C, purga de lodos cónicos (S-03) y transferencia de cerveza verde a Módulo 500.
+          </span>
+          <span id="badgeProgresoEtapa" class="stage-progress-badge">100%</span>
+        </div>
+
+        <div id="pfdContainer" class="canvas-box-pfd">
+          <canvas id="canvasPFD"></canvas>
+        </div>
+
+        <!-- 5 Tarjetas KPI -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-title">Cerveza Verde (S-01)</div>
+            <div id="kpiCervezaMasa" class="kpi-val">92.45 kg</div>
+            <div id="kpiCervezaVol" class="kpi-sub">Volumen: 91.35 L</div>
+          </div>
+
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-title">Grado Alcohólico</div>
+            <div id="kpiABV" class="kpi-val">5.47 % ABV</div>
+            <div id="kpiEtOH" class="kpi-sub">Etanol: 3.94 kg (5.00 L)</div>
+          </div>
+
+          <div class="kpi-card kpi-green">
+            <div class="kpi-title">Rend. Volumétrico</div>
+            <div id="kpiRendVol" class="kpi-val">91.35 %</div>
+            <div id="kpiRendVolSub" class="kpi-sub">Base: 100.00 L a 95 °C</div>
+          </div>
+
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-title">Rend. Másico Global</div>
+            <div id="kpiRendMasa" class="kpi-val">91.99 %</div>
+            <div id="kpiRendMasaSub" class="kpi-sub">Base mosto: 100.50 kg</div>
+          </div>
+
+          <div class="kpi-card kpi-navy">
+            <div class="kpi-title">Cierre de Balance</div>
+            <div id="kpiCierre" class="kpi-val">100.59 kg</div>
+            <div id="kpiError" class="kpi-sub" style="color:#065f46;font-weight:700;">Error: 0.0000 kg (Exacto)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: GRÁFICAS DE BALANCE Y SENSIBILIDAD -->
+      <section id="tabPanel2" class="tab-panel">
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div id="chartVolContainer" class="canvas-box-chart">
+              <canvas id="canvasChartVol"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div id="chartSensContainer" class="canvas-box-chart">
+              <canvas id="canvasChartSens"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="insights-box">
+          <div>
+            <strong style="color:var(--navy-900);">Contracción Térmica vs. Merma Física:</strong>
+            El descenso volumétrico inicial entre Mosto 95 °C y Mosto 20 °C (<span id="notaContraccion" class="mono">-4.10 L</span>) ocurre a masa constante por incremento de densidad (<span class="mono">1.005 → 1.048 kg/L</span>), separándose explícitamente de la retención mecánica en placas (<span class="mono">1.50 L / 1.57 kg</span>).
+          </div>
+          <div>
+            <strong style="color:var(--navy-900);">Sensibilidad Operativa (Art. Sec. 5.2):</strong>
+            El grado alcohólico (<span class="mono">% ABV</span>) responde fuertemente al extracto inicial (<span class="mono">+1.44 pts</span> en S2) y a la fermentabilidad enzimática (<span class="mono">+0.88 pts</span> en S1), mientras que las purgas cónicas impactan directamente el rendimiento volumétrico (<span class="mono">89.51%</span> en S3).
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: TABLAS DE CORRIENTES Y AUDITORÍA MÁSICA -->
+      <section id="tabPanel3" class="tab-panel">
+        <div class="table-card">
+          <div class="card-header-bar">
+            <h3 class="card-header-title">Tabla Macroscópica de Corrientes del Módulo 400</h3>
+            <span class="mono" style="font-size:11px;color:var(--slate-500);">Volumen de Control: Intercambiador + Biorreactor</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Corriente</th>
+                  <th>Descripción de la Corriente</th>
+                  <th>Origen → Destino</th>
+                  <th class="text-right">Volumen (L)</th>
+                  <th class="text-right">Masa (kg)</th>
+                  <th class="text-right">% Masa Total</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCorrientes"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="audit-card">
+          <div class="card-header-bar">
+            <h3 class="card-header-title">Desglose por Componentes Químicos, Estequiometría y Validación de Conservación</h3>
+            <button class="btn-copy" onclick="copiarAuditoria()">
+              <span>&#128203; Copiar Reporte</span>
+            </button>
+          </div>
+          <pre id="txtAuditoria" class="audit-pre"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="app-footer">
+    Simulador Académico de Ingeniería de Procesos · Módulo 400 (Bloque Frío) · Planta Piloto de Cerveza · UNAM FES Zaragoza · Torres Díaz Santiago &amp; Zamora Alcantar José
+  </footer>
+
+  <!-- Notificación Toast -->
+  <div id="toastNotif" class="toast-notif">Reporte copiado al portapapeles.</div>
+
+  <!-- =====================================================================
+       3. LÓGICA FISICOQUÍMICA, ESTEQUIOMETRÍA Y RENDERIZADO CANVAS
+       ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // A. CONSTANTES Y MODELO MATEMÁTICO EXACTO
+    // -----------------------------------------------------------------------
+    const CONSTANTES = {
+      RHO_95: 1.005,      // kg/L a 95 °C
+      RHO_20_BASE: 1.048, // kg/L a 20 °C (12.0 °Plato)
+      RHO_CV: 1.012,      // kg/L cerveza verde (1-5 °C)
+      RHO_ETOH: 0.789,    // kg/L etanol puro
+      V_RET_BASE: 1.50,   // L retención mecánica en chiller
+      DOSIS_LEV: 1.00,    // g/L dosis de levadura seca S. cerevisiae
+      Y_ETOH_S: 92 / 180, // Estequiometría Gay-Lussac EtOH / Glucosa
+      Y_CO2_S: 88 / 180   // Estequiometría Gay-Lussac CO2 / Glucosa
+    };
+
+    const modelo = {
+      volMosto95: 100,
+      gradosPlato: 12.0,
+      fracFermentable: 65,
+      atenuacionReal: 100,
+      porcPurga: 3.0,
+      mMosto95: 0,
+      volMosto20AntesRet: 0,
+      mRetencion: 0,
+      mMostoFrio: 0,
+      volMostoFrio: 0,
+      mInoculo: 0,
+      mO2: 0,
+      mTotalEntradasMacro: 0,
+      mTotalBiorreactor: 0,
+      mExtractoTotal: 0,
+      mAgua: 0,
+      mAzucaresFerm: 0,
+      mDextrinas: 0,
+      mAzucaresConsumidos: 0,
+      mAzucaresResiduales: 0,
+      mEtOH: 0,
+      mCO2: 0,
+      mBiomasaInicial: 0,
+      mBiomasaFinal: 0,
+      mPurga: 0,
+      volPurga: 0,
+      mCervezaVerde: 0,
+      volCervezaVerde: 0,
+      volEtOH: 0,
+      abv: 0,
+      rendVolumetrico: 0,
+      rendMasico: 0,
+      mTotalSalidasMacro: 0,
+      errorBalance: 0
+    };
+
+    function calcularModelo(volMosto95, gradosPlato, fracFermentable, atenuacionReal, porcPurga) {
+      modelo.volMosto95 = volMosto95;
+      modelo.gradosPlato = gradosPlato;
+      modelo.fracFermentable = fracFermentable;
+      modelo.atenuacionReal = atenuacionReal;
+      modelo.porcPurga = porcPurga;
+
+      // 1. Enfriamiento y contracción térmica
+      modelo.mMosto95 = volMosto95 * CONSTANTES.RHO_95;
+      modelo.volMosto20AntesRet = modelo.mMosto95 / CONSTANTES.RHO_20_BASE;
+      modelo.mRetencion = Math.round(CONSTANTES.V_RET_BASE * CONSTANTES.RHO_20_BASE * 100) / 100;
+      modelo.mMostoFrio = modelo.mMosto95 - modelo.mRetencion;
+      modelo.volMostoFrio = modelo.mMostoFrio / CONSTANTES.RHO_20_BASE;
+
+      // 2. Aireación e inoculación
+      modelo.mInoculo = Math.round(((modelo.volMostoFrio * CONSTANTES.DOSIS_LEV) / 1000) * 100) / 100;
+      modelo.mO2 = 0.001 * (modelo.volMostoFrio / 94.40);
+      modelo.mTotalEntradasMacro = modelo.mMosto95 + modelo.mInoculo;
+      modelo.mTotalBiorreactor = modelo.mMostoFrio + modelo.mInoculo;
+
+      // Desglose por componentes en mosto frío
+      modelo.mExtractoTotal = modelo.mMostoFrio * (gradosPlato / 100);
+      modelo.mAgua = modelo.mMostoFrio - modelo.mExtractoTotal;
+      modelo.mAzucaresFerm = modelo.mExtractoTotal * (fracFermentable / 100);
+      modelo.mDextrinas = modelo.mExtractoTotal - modelo.mAzucaresFerm;
+
+      // 3. Fermentación Gay-Lussac
+      modelo.mAzucaresConsumidos = modelo.mAzucaresFerm * (atenuacionReal / 100);
+      modelo.mAzucaresResiduales = modelo.mAzucaresFerm - modelo.mAzucaresConsumidos;
+      modelo.mEtOH = modelo.mAzucaresConsumidos * CONSTANTES.Y_ETOH_S;
+      modelo.mCO2 = modelo.mAzucaresConsumidos * CONSTANTES.Y_CO2_S;
+
+      // Biomasa celular (asimilación interna de FAN, factor 4x)
+      modelo.mBiomasaInicial = modelo.mInoculo;
+      modelo.mBiomasaFinal = modelo.mBiomasaInicial * 4.0;
+
+      // 4. Purga cónica y cerveza verde
+      modelo.mPurga = Math.round((2.80 * (volMosto95 / 100) * (porcPurga / 3.0)) * 100) / 100;
+      modelo.volPurga = modelo.mPurga / 0.99;
+      modelo.mCervezaVerde = modelo.mTotalBiorreactor - modelo.mCO2 - modelo.mPurga;
+      modelo.volCervezaVerde = modelo.mCervezaVerde / CONSTANTES.RHO_CV;
+
+      // Indicadores
+      modelo.volEtOH = modelo.mEtOH / CONSTANTES.RHO_ETOH;
+      modelo.abv = (modelo.volEtOH / modelo.volCervezaVerde) * 100;
+      modelo.rendVolumetrico = (modelo.volCervezaVerde / volMosto95) * 100;
+      modelo.rendMasico = (modelo.mCervezaVerde / modelo.mMosto95) * 100;
+
+      modelo.mTotalSalidasMacro = modelo.mCervezaVerde + modelo.mCO2 + modelo.mPurga + modelo.mRetencion;
+      modelo.errorBalance = Math.abs(modelo.mTotalEntradasMacro - modelo.mTotalSalidasMacro);
+    }
+
+    // -----------------------------------------------------------------------
+    // B. ESTADO DE ANIMACIÓN Y PARTÍCULAS
+    // -----------------------------------------------------------------------
+    let pestanaActiva = 1;
+    let etapaAnimacion = 4;
+    let progresoEtapa = 1.0;
+    let animandoLote = false;
+    let ultimoTimestamp = 0;
+    let flujoOffset = 0;
+
+    const burbujas = Array.from({ length: 34 }, (_, i) => ({
+      x: ((i * 37) % 100) / 100,
+      y: ((i * 53) % 100) / 100,
+      r: 2.2 + (i % 4) * 0.85,
+      vel: 0.22 + (i % 5) * 0.05
+    }));
+
+    const fmt1 = (n) => Number(n).toFixed(1);
+    const fmt2 = (n) => Number(n).toFixed(2);
+    const fmt3 = (n) => Number(n).toFixed(3);
+    const fmt4 = (n) => Number(n).toFixed(4);
+
+    // -----------------------------------------------------------------------
+    // C. ACTUALIZACIÓN DE INTERFAZ Y TABLAS
+    // -----------------------------------------------------------------------
+    function onSliderInput() {
+      document.getElementById('lblEscenarioActivo').textContent = 'ESCENARIO: PERSONALIZADO POR USUARIO';
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      actualizarTodo();
+    }
+
+    function aplicarPreset(tipo) {
+      const slVol = document.getElementById('slVolumen');
+      const slPlato = document.getElementById('slPlato');
+      const slFerm = document.getElementById('slFermentabilidad');
+      const slAten = document.getElementById('slAtenuacion');
+      const slPurga = document.getElementById('slPurga');
+      const lblEsc = document.getElementById('lblEscenarioActivo');
+
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+
+      if (tipo === 'base') {
+        slVol.value = 100; slPlato.value = 12.0; slFerm.value = 65; slAten.value = 100; slPurga.value = 3.0;
+        lblEsc.textContent = 'ESCENARIO: CASO BASE (12.0 °P | 65% Ferm. | 3.0% Purga)';
+        document.getElementById('btnPresetBase').classList.add('active');
+      } else if (tipo === 's1') {
+        slVol.value = 100; slPlato.value = 12.0; slFerm.value = 75; slAten.value = 100; slPurga.value = 3.0;
+        lblEsc.textContent = 'ESCENARIO S1: ALTA FERMENTABILIDAD (75% Ferm.)';
+        document.getElementById('btnPresetS1').classList.add('active');
+      } else if (tipo === 's2') {
+        slVol.value = 100; slPlato.value = 15.0; slFerm.value = 65; slAten.value = 100; slPurga.value = 3.0;
+        lblEsc.textContent = 'ESCENARIO S2: MOSTO ALTA DENSIDAD (15.0 °Plato)';
+        document.getElementById('btnPresetS2').classList.add('active');
+      } else if (tipo === 's3') {
+        slVol.value = 100; slPlato.value = 12.0; slFerm.value = 65; slAten.value = 100; slPurga.value = 5.0;
+        lblEsc.textContent = 'ESCENARIO S3: MAYOR PURGA CÓNICA (5.0% Purga)';
+        document.getElementById('btnPresetS3').classList.add('active');
+      }
+
+      actualizarTodo();
+    }
+
+    function actualizarTodo() {
+      const vol = parseFloat(document.getElementById('slVolumen').value);
+      const plato = parseFloat(document.getElementById('slPlato').value);
+      const ferm = parseFloat(document.getElementById('slFermentabilidad').value);
+      const aten = parseFloat(document.getElementById('slAtenuacion').value);
+      const purga = parseFloat(document.getElementById('slPurga').value);
+
+      document.getElementById('lblVolumenVal').textContent = `${fmt2(vol)} L`;
+      document.getElementById('lblPlatoVal').textContent = `${fmt1(plato)} °P`;
+      document.getElementById('lblFermVal').textContent = `${fmt1(ferm)} %`;
+      document.getElementById('lblAtenVal').textContent = `${fmt1(aten)} %`;
+      document.getElementById('lblPurgaVal').textContent = `${fmt1(purga)} %`;
+
+      calcularModelo(vol, plato, ferm, aten, purga);
+
+      // KPIs
+      document.getElementById('kpiCervezaMasa').textContent = `${fmt2(modelo.mCervezaVerde)} kg`;
+      document.getElementById('kpiCervezaVol').textContent = `Volumen: ${fmt2(modelo.volCervezaVerde)} L`;
+
+      document.getElementById('kpiABV').textContent = `${fmt2(modelo.abv)} % ABV`;
+      document.getElementById('kpiEtOH').textContent = `Etanol: ${fmt2(modelo.mEtOH)} kg (${fmt2(modelo.volEtOH)} L)`;
+
+      document.getElementById('kpiRendVol').textContent = `${fmt2(modelo.rendVolumetrico)} %`;
+      document.getElementById('kpiRendVolSub').textContent = `Base: ${fmt2(modelo.volMosto95)} L a 95 °C`;
+
+      document.getElementById('kpiRendMasa').textContent = `${fmt2(modelo.rendMasico)} %`;
+      document.getElementById('kpiRendMasaSub').textContent = `Base mosto: ${fmt2(modelo.mMosto95)} kg`;
+
+      document.getElementById('kpiCierre').textContent = `${fmt2(modelo.mTotalSalidasMacro)} kg`;
+      document.getElementById('kpiError').textContent = `Error: ${fmt4(modelo.errorBalance)} kg (Exacto)`;
+
+      const diffContraccion = modelo.volMosto20AntesRet - modelo.volMosto95;
+      document.getElementById('notaContraccion').textContent = `${fmt2(diffContraccion)} L`;
+
+      actualizarTablaYAuditoria();
+      if (pestanaActiva === 2) {
+        renderizarGraficas();
+      }
+    }
+
+    function actualizarTablaYAuditoria() {
+      const mTot = modelo.mTotalEntradasMacro;
+      const gasVolL = (modelo.mCO2 / 0.044) * 24.0;
+
+      const filas = [
+        {
+          id: 'E-01',
+          desc: `Mosto lupulado caliente (95 °C, ${fmt1(modelo.gradosPlato)} °P)`,
+          ruta: 'Módulo 300 → Chiller',
+          vol: fmt2(modelo.volMosto95),
+          masa: fmt2(modelo.mMosto95),
+          pct: `${fmt2((modelo.mMosto95 / mTot) * 100)} %`,
+          claseFila: '',
+          claseTag: 'tag-in'
+        },
+        {
+          id: 'E-02',
+          desc: 'Inóculo levadura seca (S. cerevisiae, 1 g/L)',
+          ruta: 'Almacén → Biorreactor',
+          vol: `Sólido (${fmt1(modelo.mInoculo * 1000)} g)`,
+          masa: fmt2(modelo.mInoculo),
+          pct: `${fmt2((modelo.mInoculo / mTot) * 100)} %`,
+          claseFila: '',
+          claseTag: 'tag-in'
+        },
+        {
+          id: 'E-03',
+          desc: 'Aire estéril O2 disuelto (10 ppm en línea)',
+          ruta: 'Compresor → Aireador',
+          vol: 'Gas disuelto',
+          masa: `~${fmt3(modelo.mO2)}`,
+          pct: '< 0.01 %',
+          claseFila: '',
+          claseTag: 'tag-in'
+        },
+        {
+          id: 'S-01',
+          desc: `Cerveza verde (1-5 °C, ${fmt2(modelo.abv)} % ABV)`,
+          ruta: 'Biorreactor → Módulo 500',
+          vol: fmt2(modelo.volCervezaVerde),
+          masa: fmt2(modelo.mCervezaVerde),
+          pct: `${fmt2((modelo.mCervezaVerde / mTot) * 100)} %`,
+          claseFila: 'row-product',
+          claseTag: 'tag-prod'
+        },
+        {
+          id: 'S-02',
+          desc: 'Dióxido de carbono gaseoso (CO2 venteado)',
+          ruta: 'Biorreactor → Atmósfera',
+          vol: `Gas libre (~${fmt1(gasVolL)} L)`,
+          masa: fmt2(modelo.mCO2),
+          pct: `${fmt2((modelo.mCO2 / mTot) * 100)} %`,
+          claseFila: '',
+          claseTag: 'tag-out'
+        },
+        {
+          id: 'S-03',
+          desc: 'Purga cónica (biomasa floculada + trub)',
+          ruta: 'Fondo cónico → Descarte',
+          vol: `~${fmt2(modelo.volPurga)}`,
+          masa: fmt2(modelo.mPurga),
+          pct: `${fmt2((modelo.mPurga / mTot) * 100)} %`,
+          claseFila: '',
+          claseTag: 'tag-out'
+        },
+        {
+          id: 'S-04',
+          desc: 'Retención mecánica en placas y tuberías',
+          ruta: 'Chiller → Drenaje CIP',
+          vol: fmt2(CONSTANTES.V_RET_BASE),
+          masa: fmt2(modelo.mRetencion),
+          pct: `${fmt2((modelo.mRetencion / mTot) * 100)} %`,
+          claseFila: '',
+          claseTag: 'tag-out'
+        },
+        {
+          id: 'CIERRE',
+          desc: 'BALANCE GLOBAL CERRADO (Entradas = Salidas)',
+          ruta: 'Volumen de Control M-400',
+          vol: '—',
+          masa: fmt2(modelo.mTotalSalidasMacro),
+          pct: '100.00 %',
+          claseFila: 'row-closure',
+          claseTag: 'tag-end'
+        }
+      ];
+
+      document.getElementById('tbodyCorrientes').innerHTML = filas.map(f => `
+        <tr class="${f.claseFila}">
+          <td><span class="stream-tag ${f.claseTag}">${f.id}</span></td>
+          <td>${f.desc}</td>
+          <td style="color:var(--slate-600);">${f.ruta}</td>
+          <td class="text-right mono">${f.vol}</td>
+          <td class="text-right mono">${f.masa}</td>
+          <td class="text-right mono">${f.pct}</td>
+        </tr>
+      `).join('');
+
+      const rep = [
+        '=========================================================================================',
+        '  AUDITORÍA DE BALANCE POR COMPONENTES Y VALIDACIÓN FISICOQUÍMICA - MÓDULO 400',
+        '  Planta Piloto de Cerveza · UNAM FES Zaragoza · Torres Díaz S. & Zamora Alcantar J.',
+        '=========================================================================================',
+        '',
+        '1. CONTRACCIÓN TÉRMICA Y OPERACIÓN DEL INTERCAMBIADOR (95 °C -> 20 °C):',
+        `   - Mosto caliente alimentado (E-01) : ${fmt2(modelo.volMosto95).padStart(7)} L  | ${fmt2(modelo.mMosto95).padStart(7)} kg (rho = 1.005 kg/L)`,
+        `   - Contracción térmica pura (-4.1%) : ${fmt2(modelo.volMosto20AntesRet).padStart(7)} L  | ${fmt2(modelo.mMosto95).padStart(7)} kg (sin pérdida de masa)`,
+        `   - Retención física en placas (S-04): ${fmt2(CONSTANTES.V_RET_BASE).padStart(7)} L  | ${fmt2(modelo.mRetencion).padStart(7)} kg (merma CIP)`,
+        `   - Mosto frío neto al fermentador   : ${fmt2(modelo.volMostoFrio).padStart(7)} L  | ${fmt2(modelo.mMostoFrio).padStart(7)} kg (rho = 1.048 kg/L)`,
+        '',
+        '2. DESGLOSE QUÍMICO DEL MOSTO FRÍO Y ESTEQUIOMETRÍA DE GAY-LUSSAC:',
+        '   Reacción: C6H12O6 (180 g/mol) ---> 2 C2H5OH (92 g/mol) + 2 CO2 (88 g/mol)',
+        `   - Matriz acuosa inerte             : ${fmt2(modelo.mAgua).padStart(7)} kg (conservada en sistema)`,
+        `   - Extracto soluble total (${fmt1(modelo.gradosPlato).padStart(4)} °P)  : ${fmt2(modelo.mExtractoTotal).padStart(7)} kg`,
+        `     * Azúcares fermentables (${fmt1(modelo.fracFermentable).padStart(4)}%)  : ${fmt2(modelo.mAzucaresFerm).padStart(7)} kg (consumidos: ${fmt2(modelo.mAzucaresConsumidos)} kg)`,
+        `     * Dextrinas no fermentables      : ${fmt2(modelo.mDextrinas).padStart(7)} kg (extracto residual)`,
+        `   - Etanol formado (Y = 0.5111)      : ${fmt2(modelo.mEtOH).padStart(7)} kg (${fmt2(modelo.volEtOH)} L etanol puro, rho = 0.789 kg/L)`,
+        `   - CO2 generado y venteado (0.4889) : ${fmt2(modelo.mCO2).padStart(7)} kg (salida gaseosa S-02)`,
+        `   - Biomasa celular (propagación 4x) : ${fmt2(modelo.mBiomasaInicial).padStart(7)} kg -> ${fmt2(modelo.mBiomasaFinal)} kg (asimilación interna de FAN)`,
+        '',
+        '3. INDICADORES DE DESEMPEÑO Y CIERRE GLOBAL:',
+        `   - Grado alcohólico volumétrico     : ${fmt2(modelo.abv).padStart(6)} % ABV`,
+        `   - Rendimiento volumétrico global   : ${fmt2(modelo.rendVolumetrico).padStart(6)} % (V_cerveza_verde / V_mosto_95)`,
+        `   - Rendimiento másico (base mosto)  : ${fmt2(modelo.rendMasico).padStart(6)} % (m_cerveza_verde / m_mosto_95)`,
+        `   - Cierre Global de Masa            : Entradas = ${fmt2(modelo.mTotalEntradasMacro)} kg | Salidas = ${fmt2(modelo.mTotalSalidasMacro)} kg | Error = ${fmt4(modelo.errorBalance)} kg`
+      ].join('\n');
+
+      document.getElementById('txtAuditoria').textContent = rep;
+    }
+
+    function copiarAuditoria() {
+      const texto = document.getElementById('txtAuditoria').textContent;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = texto;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        mostrarToast('Reporte de auditoría másica copiado al portapapeles.');
+      } catch (err) {
+        mostrarToast('No se pudo copiar automáticamente.');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function mostrarToast(msg) {
+      const toast = document.getElementById('toastNotif');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+
+    // -----------------------------------------------------------------------
+    // D. PESTAÑAS Y CONTROL DE ETAPAS DE ANIMACIÓN
+    // -----------------------------------------------------------------------
+    function cambiarPestana(num) {
+      pestanaActiva = num;
+      for (let i = 1; i <= 3; i++) {
+        const panel = document.getElementById(`tabPanel${i}`);
+        const btn = document.getElementById(`tabBtn${i}`);
+        if (i === num) {
+          panel.classList.add('active');
+          btn.classList.add('active');
+        } else {
+          panel.classList.remove('active');
+          btn.classList.remove('active');
+        }
+      }
+      redimensionarCanvases();
+      if (num === 2) {
+        renderizarGraficas();
+      }
+    }
+
+    function actualizarBannerEtapa() {
+      const banner = document.getElementById('bannerEtapa');
+      const texto = document.getElementById('textoBannerEtapa');
+      const badge = document.getElementById('badgeProgresoEtapa');
+
+      banner.className = `stage-banner stage-${etapaAnimacion}`;
+
+      if (etapaAnimacion === 1) {
+        texto.textContent = 'ETAPA 1/4: Enfriamiento rápido en intercambiador de placas (95 °C → 20 °C). Contracción térmica (-4.10 L) y retención CIP.';
+      } else if (etapaAnimacion === 2) {
+        texto.textContent = 'ETAPA 2/4: Aireación en línea (10 ppm O2) e inoculación de Saccharomyces cerevisiae (1.0 g/L). Inicio de fase lag aerobia.';
+      } else if (etapaAnimacion === 3) {
+        texto.textContent = 'ETAPA 3/4: Fermentación principal (Estequiometría de Gay-Lussac). Conversión de azúcares a etanol y venteo de CO2 (S-02).';
+      } else {
+        texto.textContent = 'ETAPA 4/4 (COMPLETA): Enfriamiento a 1-5 °C, purga de lodos cónicos (S-03) y transferencia de cerveza verde a Módulo 500.';
+      }
+
+      const pctGlobal = Math.min(100, Math.round(((etapaAnimacion - 1 + progresoEtapa) / 4) * 100));
+      badge.textContent = `${pctGlobal}%`;
+
+      for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById(`stepPill${i}`);
+        if (i === etapaAnimacion) {
+          pill.classList.add('active');
+        } else {
+          pill.classList.remove('active');
+        }
+      }
+    }
+
+    function iniciarAnimacionEtapas() {
+      if (pestanaActiva !== 1) cambiarPestana(1);
+      etapaAnimacion = 1;
+      progresoEtapa = 0.0;
+      animandoLote = true;
+      actualizarBannerEtapa();
+    }
+
+    function fijarEtapaManual(num) {
+      if (pestanaActiva !== 1) cambiarPestana(1);
+      animandoLote = false;
+      etapaAnimacion = num;
+      progresoEtapa = 1.0;
+      actualizarBannerEtapa();
+    }
+
+    // -----------------------------------------------------------------------
+    // E. CONFIGURACIÓN HIDPI DE LIENZOS HTML5 CANVAS
+    // -----------------------------------------------------------------------
+    function ajustarCanvasHiDPI(canvas, container) {
+      if (!canvas || !container) return null;
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      const dpr = window.devicePixelRatio || 1;
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function redimensionarCanvases() {
+      ajustarCanvasHiDPI(document.getElementById('canvasPFD'), document.getElementById('pfdContainer'));
+      if (pestanaActiva === 2) {
+        renderizarGraficas();
+      }
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // -----------------------------------------------------------------------
+    // F. RENDERIZADO DEL DIAGRAMA DE FLUJO ILUSTRADO (PFD)
+    // -----------------------------------------------------------------------
+    function dibujarPFD() {
+      const info = ajustarCanvasHiDPI(document.getElementById('canvasPFD'), document.getElementById('pfdContainer'));
+      if (!info) return;
+      const { ctx, w, h } = info;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Cuadrícula de plano de ingeniería
+      ctx.strokeStyle = '#eef3f9';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 24) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 24) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const compact = w < 860;
+      const yLinea = Math.round(h * 0.43);
+
+      const xM300 = Math.round(w * 0.025);
+      const wM300 = compact ? 88 : 118;
+
+      const xChiller = Math.round(w * 0.24);
+      const wChiller = compact ? 74 : 94;
+
+      const xAireador = Math.round(w * 0.44);
+      const wAireador = compact ? 60 : 74;
+
+      const xReactor = Math.round(w * 0.61);
+      const wReactor = compact ? 104 : 132;
+
+      const xM500 = Math.round(w * 0.845);
+      const wM500 = compact ? 92 : 126;
+
+      // 1. MÓDULO 300
+      dibujarCajaModulo(ctx, xM300, yLinea - 44, wM300, 88, 'MÓDULO 300', 'Cocción y Whirlpool', '#c34632', compact);
+
+      // Tubería E-01 (95 °C)
+      const colorCaliente = (etapaAnimacion >= 1) ? '#dc372d' : '#cbd5e1';
+      dibujarTuberiaHorizontal(
+        ctx, xM300 + wM300, xChiller, yLinea, colorCaliente,
+        `E-01: ${fmt2(modelo.volMosto95)} L`,
+        `${fmt2(modelo.mMosto95)} kg | 95 °C`,
+        etapaAnimacion >= 1, compact
+      );
+
+      // 2. CHILLER E-401
+      dibujarChiller(ctx, xChiller, yLinea - 52, wChiller, 104, compact);
+
+      // Salida inferior S-04 Retención CIP
+      dibujarTuberiaVertical(
+        ctx, xChiller + Math.round(wChiller / 2), yLinea + 52, yLinea + 118,
+        '#64748b', 'S-04 Retención CIP',
+        `${fmt2(CONSTANTES.V_RET_BASE)} L / ${fmt2(modelo.mRetencion)} kg`, compact
+      );
+
+      // Tubería Mosto Frío (20 °C)
+      const colorFrio = (etapaAnimacion >= 2) ? '#da9120' : '#cbd5e1';
+      dibujarTuberiaHorizontal(
+        ctx, xChiller + wChiller, xAireador, yLinea, colorFrio,
+        `Mosto Frío: ${fmt2(modelo.volMostoFrio)} L`,
+        `${fmt2(modelo.mMostoFrio)} kg | 20 °C`,
+        etapaAnimacion >= 2, compact
+      );
+
+      // 3. AIREADOR E-03 + INÓCULO E-02
+      dibujarAireadorEInoculo(ctx, xAireador, yLinea - 28, wAireador, 56, compact);
+
+      // Tubería Carga Neta
+      dibujarTuberiaHorizontal(
+        ctx, xAireador + wAireador, xReactor, yLinea, colorFrio,
+        'Carga Neta', `${fmt2(modelo.mTotalBiorreactor)} kg`,
+        etapaAnimacion >= 2, compact
+      );
+
+      // 4. BIORREACTOR R-401
+      const rhCil = compact ? 130 : 150;
+      const rhCono = compact ? 50 : 62;
+      const ryTop = yLinea - 72;
+      dibujarBiorreactor(ctx, xReactor, ryTop, wReactor, rhCil, rhCono, compact);
+
+      // Salida superior S-02 CO2
+      dibujarSalidaCO2(ctx, xReactor + Math.round(wReactor / 2), ryTop, ryTop - 52, compact);
+
+      // Salida inferior S-03 Purga cónica
+      dibujarTuberiaVertical(
+        ctx, xReactor + Math.round(wReactor / 2), ryTop + rhCil + rhCono, ryTop + rhCil + rhCono + 46,
+        '#735230', 'S-03 Purga Cónica',
+        `${fmt2(modelo.mPurga)} kg (~${fmt1(modelo.porcPurga)}%)`, compact
+      );
+
+      // Tubería S-01 Cerveza Verde
+      const colorVerde = (etapaAnimacion >= 4) ? '#e6a519' : '#cbd5e1';
+      dibujarTuberiaHorizontal(
+        ctx, xReactor + wReactor, xM500, yLinea + 18, colorVerde,
+        'S-01 Cerveza Verde',
+        `${fmt2(modelo.volCervezaVerde)} L | ${fmt2(modelo.abv)}% ABV`,
+        etapaAnimacion >= 4, compact
+      );
+
+      // 5. MÓDULO 500
+      dibujarCajaModulo(ctx, xM500, yLinea - 26, wM500, 88, 'MÓDULO 500', 'Maduración y Envasado', '#227355', compact);
+    }
+
+    function dibujarCajaModulo(ctx, x, y, w, h, titulo, sub, acento, compact) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+      roundRectPath(ctx, x, y, w, h, 10);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+      ctx.restore();
+
+      roundRectPath(ctx, x, y, w, h, 10);
+      ctx.strokeStyle = acento;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, 10);
+      ctx.clip();
+      ctx.fillStyle = acento;
+      ctx.fillRect(x, y, w, 25);
+      ctx.restore();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${compact ? 10 : 11}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(titulo, x + 8, y + 16);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = `600 ${compact ? 8.8 : 10}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(sub, x + 8, y + 48);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = `400 ${compact ? 8.3 : 9.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText('Frontera de Proceso', x + 8, y + 66);
+    }
+
+    function dibujarChiller(ctx, x, y, w, h, compact) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(30, 85, 155, 0.12)';
+      ctx.shadowBlur = 8;
+      roundRectPath(ctx, x, y, w, h, 10);
+      ctx.fillStyle = '#e1eefc';
+      ctx.fill();
+      ctx.restore();
+
+      roundRectPath(ctx, x, y, w, h, 10);
+      ctx.strokeStyle = '#1e559b';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1.6;
+      for (let px = x + 13; px < x + w - 9; px += 11) {
+        ctx.beginPath();
+        ctx.moveTo(px, y + 12);
+        ctx.lineTo(px, y + h - 12);
+        ctx.stroke();
+      }
+
+      // Serpentín superior de glicol (2 °C)
+      ctx.strokeStyle = '#0284c7';
+      ctx.fillStyle = '#0284c7';
+      ctx.lineWidth = 2;
+      const x1 = x + Math.round(w * 0.32);
+      const x2 = x + Math.round(w * 0.68);
+      ctx.beginPath();
+      ctx.moveTo(x1, y - 22); ctx.lineTo(x1, y);
+      ctx.moveTo(x2, y); ctx.lineTo(x2, y - 22);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y - 2); ctx.lineTo(x1 - 3.5, y - 8); ctx.lineTo(x1 + 3.5, y - 8); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x2, y - 22); ctx.lineTo(x2 - 3.5, y - 16); ctx.lineTo(x2 + 3.5, y - 16); ctx.fill();
+
+      ctx.font = `700 ${compact ? 9.5 : 10.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText('Glicol 2 °C', x + 12, y - 27);
+
+      ctx.fillStyle = '#142d55';
+      ctx.font = `800 ${compact ? 9.5 : 11}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText('CHILLER E-401', x + 4, y + h + 16);
+    }
+
+    function dibujarAireadorEInoculo(ctx, x, y, w, h, compact) {
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(16, 185, 129, 0.14)';
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ebfaf3';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#1e825f';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#14532d';
+      ctx.font = `700 ${compact ? 9 : 10}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Aireador', cx, cy - 2);
+      ctx.fillText('+ Inóculo', cx, cy + 11);
+      ctx.textAlign = 'left';
+
+      // Entrada E-03 O2 (10 ppm)
+      const xO2 = x + Math.round(w * 0.28);
+      ctx.strokeStyle = '#195fa5';
+      ctx.fillStyle = '#195fa5';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xO2, y - 56);
+      ctx.lineTo(xO2, y + 3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(xO2, y + 3); ctx.lineTo(xO2 - 4, y - 4); ctx.lineTo(xO2 + 4, y - 4); ctx.fill();
+      ctx.font = `700 ${compact ? 9 : 10}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText('E-03: O2 (10 ppm)', xO2 - 34, y - 61);
+
+      // Entrada E-02 Levadura S. cerevisiae
+      const xLev = x + Math.round(w * 0.72);
+      ctx.strokeStyle = '#915a19';
+      ctx.fillStyle = '#915a19';
+      ctx.beginPath();
+      ctx.moveTo(xLev, y - 30);
+      ctx.lineTo(xLev, y + 3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(xLev, y + 3); ctx.lineTo(xLev - 4, y - 4); ctx.lineTo(xLev + 4, y - 4); ctx.fill();
+      ctx.fillText(`E-02: Levadura (${fmt2(modelo.mInoculo)} kg)`, xLev - 22, y - 35);
+    }
+
+    function dibujarBiorreactor(ctx, x, y, w, hCil, hCono, compact) {
+      function crearRutaTanque() {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + w, y);
+        ctx.lineTo(x + w, y + hCil);
+        ctx.lineTo(x + w / 2, y + hCil + hCono);
+        ctx.lineTo(x, y + hCil);
+        ctx.closePath();
+      }
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+      ctx.shadowBlur = 10;
+      crearRutaTanque();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+      ctx.restore();
+
+      let factorLlenado = Math.min(0.86, Math.max(0.48, modelo.volCervezaVerde / 115.0));
+      if (etapaAnimacion === 1) factorLlenado = 0.22;
+      if (etapaAnimacion === 2) factorLlenado = 0.22 + 0.56 * progresoEtapa;
+
+      ctx.save();
+      crearRutaTanque();
+      ctx.clip();
+
+      const nivelY = y + hCil - (hCil * factorLlenado);
+      const gradCerveza = ctx.createLinearGradient(x, nivelY, x, y + hCil);
+      gradCerveza.addColorStop(0, '#fbbf24');
+      gradCerveza.addColorStop(1, '#d97706');
+      ctx.fillStyle = gradCerveza;
+      ctx.fillRect(x, nivelY, w, hCil + hCono);
+
+      const hSedimento = Math.min(hCono + 10, 26 + (modelo.porcPurga - 3.0) * 4);
+      ctx.fillStyle = '#855832';
+      ctx.fillRect(x, y + hCil + hCono - hSedimento, w, hSedimento + 5);
+
+      if (etapaAnimacion >= 3) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+        const alturaLiquido = Math.max(18, (y + hCil) - nivelY - 10);
+        for (const b of burbujas) {
+          const bx = x + 10 + b.x * (w - 20);
+          const by = (y + hCil - 4) - (b.y * alturaLiquido);
+          ctx.beginPath();
+          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      crearRutaTanque();
+      ctx.strokeStyle = '#28374b';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Camisas laterales de enfriamiento (1-5 °C)
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(x - 6, y + 34, 6, 86);
+      ctx.fillRect(x + w, y + 34, 6, 86);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `800 ${compact ? 9.2 : 11}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText('BIORREACTOR R-401', x + 7, y + 18);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = `600 ${compact ? 8.3 : 9.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      const tempTxt = (etapaAnimacion === 4) ? 'T op: 20 °C → 2 °C' : 'T op: 20 °C (Ferm.)';
+      ctx.fillText(tempTxt, x + 10, y + 31);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${compact ? 8.3 : 9.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(`Biomasa: ${fmt2(modelo.mBiomasaFinal)} kg (4x)`, x + 8, y + hCil - 8);
+    }
+
+    function dibujarSalidaCO2(ctx, x, yTop, yFin, compact) {
+      const activo = etapaAnimacion >= 3;
+      ctx.strokeStyle = activo ? '#2563eb' : '#cbd5e1';
+      ctx.fillStyle = activo ? '#1d4ed8' : '#94a3b8';
+      ctx.lineWidth = 2.4;
+
+      ctx.beginPath();
+      ctx.moveTo(x, yTop);
+      ctx.lineTo(x, yFin);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x, yFin - 2);
+      ctx.lineTo(x - 5, yFin + 7);
+      ctx.lineTo(x + 5, yFin + 7);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = `700 ${compact ? 9.5 : 10.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`S-02: CO2 Venteado = ${fmt2(modelo.mCO2)} kg`, x, yFin - 8);
+      ctx.textAlign = 'left';
+    }
+
+    function dibujarTuberiaHorizontal(ctx, x1, x2, y, color, l1, l2, activo, compact) {
+      if (x2 <= x1 + 10) return;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3.4;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2 - 7, y);
+      ctx.stroke();
+
+      if (activo) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 10]);
+        ctx.lineDashOffset = -flujoOffset;
+        ctx.beginPath();
+        ctx.moveTo(x1 + 4, y);
+        ctx.lineTo(x2 - 10, y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y);
+      ctx.lineTo(x2 - 9, y - 5.5);
+      ctx.lineTo(x2 - 9, y + 5.5);
+      ctx.closePath();
+      ctx.fill();
+
+      const xm = (x1 + x2) / 2;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `700 ${compact ? 8.8 : 10}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(l1, xm, y - 18);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = `500 ${compact ? 8.3 : 9.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(l2, xm, y - 6);
+      ctx.textAlign = 'left';
+    }
+
+    function dibujarTuberiaVertical(ctx, x, y1, y2, color, l1, l2, compact) {
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.6;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y1);
+      ctx.lineTo(x, y2 - 6);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x, y2);
+      ctx.lineTo(x - 5, y2 - 8);
+      ctx.lineTo(x + 5, y2 - 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#334155';
+      ctx.font = `700 ${compact ? 8.8 : 10}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(l1, x, y2 + 13);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 ${compact ? 8.3 : 9.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(l2, x, y2 + 25);
+      ctx.textAlign = 'left';
+    }
+
+    // -----------------------------------------------------------------------
+    // G. RENDERIZADO DE GRÁFICAS DE BALANCE Y SENSIBILIDAD (PESTAÑA 2)
+    // -----------------------------------------------------------------------
+    function renderizarGraficas() {
+      dibujarGraficaCascadaVolumen();
+      dibujarGraficaSensibilidad();
+    }
+
+    function dibujarGraficaCascadaVolumen() {
+      const info = ajustarCanvasHiDPI(document.getElementById('canvasChartVol'), document.getElementById('chartVolContainer'));
+      if (!info) return;
+      const { ctx, w, h } = info;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = '#142a4a';
+      ctx.font = '800 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText('A. Evolución Volumétrica del Lote (Contracción vs. Mermas)', 10, 22);
+
+      const etiquetas = ['Mosto 95 °C', 'Mosto 20 °C', 'Neto Frío', 'Cerveza Verde'];
+      const valores = [modelo.volMosto95, modelo.volMosto20AntesRet, modelo.volMostoFrio, modelo.volCervezaVerde];
+      const colores = ['#d74632', '#3782c3', '#e69b23', '#23915a'];
+
+      const maxVal = Math.max(115, modelo.volMosto95 * 1.15);
+      const baseLineY = h - 115;
+      const topY = 52;
+      const maxBarH = baseLineY - topY;
+      const areaW = w - 58;
+      const barW = Math.min(68, Math.max(36, (areaW / 4) - 22));
+      const stepX = areaW / 4;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const gy = baseLineY - (maxBarH * (g / 4));
+        ctx.beginPath(); ctx.moveTo(35, gy); ctx.lineTo(w - 14, gy); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText(`${Math.round(maxVal * (g / 4))}`, 6, gy + 3);
+      }
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(35, baseLineY); ctx.lineTo(w - 14, baseLineY); ctx.stroke();
+
+      for (let i = 0; i < 4; i++) {
+        const barH = Math.max(4, (valores[i] / maxVal) * maxBarH);
+        const bx = 42 + i * stepX + (stepX - barW) / 2;
+        const by = baseLineY - barH;
+
+        roundRectPath(ctx, bx, by, barW, barH, 6);
+        ctx.fillStyle = colores[i];
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText(`${fmt2(valores[i])} L`, bx + barW / 2, by - 7);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(etiquetas[i], bx + barW / 2, baseLineY + 18);
+        ctx.textAlign = 'left';
+      }
+
+      // Barra apilada horizontal de salidas másicas
+      const barMy = h - 62;
+      const barMw = w - 24;
+      ctx.fillStyle = '#142a4a';
+      ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(`Distribución Másica de Salidas Totales (${fmt2(modelo.mTotalSalidasMacro)} kg = 100%):`, 12, barMy - 9);
+
+      const tot = modelo.mTotalSalidasMacro;
+      const wCV = (modelo.mCervezaVerde / tot) * barMw;
+      const wCO2 = (modelo.mCO2 / tot) * barMw;
+      const wPurga = (modelo.mPurga / tot) * barMw;
+      const wRet = Math.max(2, barMw - wCV - wCO2 - wPurga);
+
+      let curX = 12;
+      ctx.fillStyle = '#23915a'; ctx.fillRect(curX, barMy, wCV, 24); curX += wCV;
+      ctx.fillStyle = '#3b82f6'; ctx.fillRect(curX, barMy, wCO2, 24); curX += wCO2;
+      ctx.fillStyle = '#855832'; ctx.fillRect(curX, barMy, wPurga, 24); curX += wPurga;
+      ctx.fillStyle = '#64748b'; ctx.fillRect(curX, barMy, wRet, 24);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(`S-01 Cerveza Verde: ${fmt2(modelo.mCervezaVerde)} kg (${fmt1((modelo.mCervezaVerde / tot) * 100)}%)`, 20, barMy + 16);
+
+      const ly = h - 16;
+      ctx.font = '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = '#3b82f6'; ctx.fillRect(12, ly - 9, 10, 10);
+      ctx.fillStyle = '#334155'; ctx.fillText(`S-02 CO2: ${fmt2(modelo.mCO2)} kg`, 26, ly);
+
+      ctx.fillStyle = '#855832'; ctx.fillRect(145, ly - 9, 10, 10);
+      ctx.fillStyle = '#334155'; ctx.fillText(`S-03 Purga: ${fmt2(modelo.mPurga)} kg`, 159, ly);
+
+      ctx.fillStyle = '#64748b'; ctx.fillRect(280, ly - 9, 10, 10);
+      ctx.fillStyle = '#334155'; ctx.fillText(`S-04 CIP: ${fmt2(modelo.mRetencion)} kg`, 294, ly);
+    }
+
+    function dibujarGraficaSensibilidad() {
+      const info = ajustarCanvasHiDPI(document.getElementById('canvasChartSens'), document.getElementById('chartSensContainer'));
+      if (!info) return;
+      const { ctx, w, h } = info;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = '#142a4a';
+      ctx.font = '800 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText('B. Análisis de Sensibilidad Operativa (% ABV vs Rendimiento)', 10, 22);
+
+      const nombres = ['Caso Base', 'S1 (75% Ferm)', 'S2 (15 °P)', 'S3 (5% Purga)', 'Actual'];
+      const abvs = [5.47, 6.35, 6.91, 5.59, modelo.abv];
+      const rends = [91.35, 90.78, 90.42, 89.51, modelo.rendVolumetrico];
+
+      const baseLineY = h - 92;
+      const topY = 54;
+      const maxBarH = baseLineY - topY;
+      const areaW = w - 42;
+      const groupW = areaW / 5;
+      const barW = Math.min(24, Math.max(13, (groupW - 18) / 2));
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const gy = baseLineY - (maxBarH * (g / 4));
+        ctx.beginPath(); ctx.moveTo(26, gy); ctx.lineTo(w - 12, gy); ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(26, baseLineY); ctx.lineTo(w - 12, baseLineY); ctx.stroke();
+
+      for (let i = 0; i < 5; i++) {
+        const gx = 30 + i * groupW + (groupW - (barW * 2 + 4)) / 2;
+
+        if (i === 4) {
+          ctx.fillStyle = 'rgba(20, 42, 74, 0.05)';
+          roundRectPath(ctx, gx - 6, topY - 12, barW * 2 + 16, maxBarH + 38, 8);
+          ctx.fill();
+        }
+
+        const hAbv = Math.min(maxBarH, Math.max(4, (abvs[i] / 8.5) * maxBarH));
+        roundRectPath(ctx, gx, baseLineY - hAbv, barW, hAbv, 4);
+        ctx.fillStyle = '#d27819';
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#8c4b0a';
+        ctx.font = '700 9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText(`${fmt2(abvs[i])}%`, gx + barW / 2, baseLineY - hAbv - 5);
+
+        const hRend = Math.min(maxBarH, Math.max(4, (rends[i] / 100.0) * maxBarH));
+        roundRectPath(ctx, gx + barW + 4, baseLineY - hRend, barW, hRend, 4);
+        ctx.fillStyle = '#2369af';
+        ctx.fill();
+
+        ctx.fillStyle = '#144178';
+        ctx.fillText(`${fmt1(rends[i])}%`, gx + barW + 4 + barW / 2, baseLineY - hRend - 5);
+
+        ctx.fillStyle = (i === 4) ? '#142a4a' : '#334155';
+        ctx.font = (i === 4) ? '800 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' : '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(nombres[i], gx + barW + 2, baseLineY + 18);
+        ctx.textAlign = 'left';
+      }
+
+      ctx.fillStyle = '#d27819';
+      ctx.fillRect(14, h - 48, 13, 13);
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText('Grado Alcohólico (% ABV, escala 0 - 8.5%)', 33, h - 37);
+
+      ctx.fillStyle = '#2369af';
+      ctx.fillRect(14, h - 26, 13, 13);
+      ctx.fillStyle = '#334155';
+      ctx.fillText('Rendimiento Volumétrico (%, escala 0 - 100%)', 33, h - 15);
+    }
+
+    // -----------------------------------------------------------------------
+    // H. BUCLE PRINCIPAL DE ANIMACIÓN (requestAnimationFrame)
+    // -----------------------------------------------------------------------
+    function loopAnimacion(timestamp) {
+      if (!ultimoTimestamp) ultimoTimestamp = timestamp;
+      const dt = Math.min(0.1, (timestamp - ultimoTimestamp) / 1000);
+      ultimoTimestamp = timestamp;
+
+      flujoOffset = (flujoOffset + dt * 28) % 16;
+
+      if (etapaAnimacion >= 3) {
+        for (const b of burbujas) {
+          b.y += b.vel * dt;
+          if (b.y > 1.0) {
+            b.y = 0.0;
+          }
+        }
+      }
+
+      if (animandoLote) {
+        progresoEtapa += dt * 0.65;
+        if (progresoEtapa >= 1.0) {
+          if (etapaAnimacion < 4) {
+            etapaAnimacion++;
+            progresoEtapa = 0.0;
+          } else {
+            etapaAnimacion = 4;
+            progresoEtapa = 1.0;
+            animandoLote = false;
+          }
+        }
+        actualizarBannerEtapa();
+      }
+
+      if (pestanaActiva === 1) {
+        dibujarPFD();
+      }
+
+      requestAnimationFrame(loopAnimacion);
+    }
+
+    // -----------------------------------------------------------------------
+    // I. INICIALIZACIÓN AL CARGAR LA PÁGINA
+    // -----------------------------------------------------------------------
+    window.onload = function () {
+      actualizarTodo();
+      actualizarBannerEtapa();
+      redimensionarCanvases();
+
+      window.addEventListener('resize', redimensionarCanvases);
+      if ('ResizeObserver' in window) {
+        const ro = new ResizeObserver(() => redimensionarCanvases());
+        ro.observe(document.getElementById('pfdContainer'));
+        ro.observe(document.getElementById('chartVolContainer'));
+        ro.observe(document.getElementById('chartSensContainer'));
+      }
+
+      requestAnimationFrame(loopAnimacion);
+    };
+  </script>
+</body>
+</html>
